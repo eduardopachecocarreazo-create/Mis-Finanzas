@@ -21,7 +21,7 @@ import {
   Plug, Recycle, Wrench, Umbrella, Shield, ShieldCheck, Key, HeartPulse,
   Stethoscope, Pill, Pizza, ShoppingCart, Store, Package, Truck, Bike, Bus,
   Train, Fuel, Briefcase, Building2, PawPrint, Dog, Baby, Scissors, Shirt,
-  Crown, Star, Bell, Mail, Receipt, Coins, CalendarClock
+  Crown, Star, Bell, Mail, Receipt, Coins, CalendarClock, Tag
 } from 'lucide-react';
 
 const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
@@ -52,7 +52,7 @@ const ICONS = {
   Plug, Recycle, Wrench, Umbrella, Shield, ShieldCheck, Key, HeartPulse,
   Stethoscope, Pill, Pizza, ShoppingCart, Store, Package, Truck, Bike, Bus,
   Train, Fuel, Briefcase, Building2, PawPrint, Dog, Baby, Scissors, Shirt,
-  Crown, Star, Bell, Mail, Receipt, Coins, CalendarClock
+  Crown, Star, Bell, Mail, Receipt, Coins, CalendarClock, Tag
 };
 const Icon = ({ name, size = 18, color, style }) => {
   const Cmp = ICONS[name] || MoreHorizontal;
@@ -2536,6 +2536,30 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
   const [biometricError, setBiometricError] = useState('');
   useEffect(() => { isBiometricAvailable().then(setBiometricSupported); }, []);
 
+  // Ajustes es un menú: cada opción abre su propia página. Al entrar se agrega una
+  // entrada al historial para que el botón "atrás" de Android regrese al menú en vez
+  // de cerrar la app.
+  const [section, setSection] = useState(null);
+  useEffect(() => {
+    const onPop = () => { setSection(null); window.scrollTo(0, 0); };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      // Si se cambia de pestaña estando dentro de una sección, se quita esa entrada
+      // para que "atrás" no quede apuntando a una sección que ya no está abierta.
+      if (window.history.state && window.history.state.fzAjustes) window.history.back();
+    };
+  }, []);
+  const openSection = (id) => {
+    window.history.pushState({ fzAjustes: id }, '');
+    setSection(id);
+    window.scrollTo(0, 0);
+  };
+  const closeSection = () => {
+    if (window.history.state && window.history.state.fzAjustes) window.history.back();
+    else { setSection(null); window.scrollTo(0, 0); }
+  };
+
   const toggleBiometric = async () => {
     setBiometricError('');
     if (settings.biometricCredentialId) {
@@ -2617,11 +2641,84 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
     }
   };
 
+  const pendingRecurring = getPendingPayments(data);
+  const activeRecurringCount = recurringTransactions.filter(r=>r.active).length;
+  const notificationsOnCount = ['dailyReminder','budgetAlerts','upcomingPayments'].filter(k=>notifications[k]).length;
+
+  const SECTIONS = [
+    { group: 'Tus finanzas', items: [
+      { id: 'cuentas', title: 'Cuentas', icon: 'Wallet',
+        desc: `${accounts.filter(a=>!a.archived).length} activa${accounts.filter(a=>!a.archived).length===1?'':'s'}` },
+      { id: 'categorias', title: 'Categorías', icon: 'Tag',
+        desc: `${categories.length} categoría${categories.length===1?'':'s'}` },
+      { id: 'recurrentes', title: 'Transacciones recurrentes', icon: 'Repeat',
+        desc: recurringTransactions.length === 0 ? 'Ninguna todavía' : `${activeRecurringCount} activa${activeRecurringCount===1?'':'s'}`,
+        alert: pendingRecurring.length > 0 ? `${pendingRecurring.length} sin confirmar` : null },
+    ]},
+    { group: 'Preferencias', items: [
+      { id: 'general', title: 'Perfil y apariencia', icon: 'Palette', desc: `Nombre, tema, colores y moneda (${settings.currency})` },
+      { id: 'notificaciones', title: 'Notificaciones', icon: 'Bell',
+        desc: notificationsOnCount === 0 ? 'Todas apagadas' : `${notificationsOnCount} de 3 activadas` },
+      { id: 'seguridad', title: 'Seguridad', icon: 'Lock',
+        desc: !settings.pin ? 'Sin bloqueo' : settings.biometricCredentialId ? 'PIN y huella activados' : 'PIN activado' },
+    ]},
+    { group: 'Datos y app', items: [
+      { id: 'datos', title: 'Respaldo y datos', icon: 'Database',
+        desc: settings.lastBackupDate ? `Último respaldo: ${settings.lastBackupDate}` : 'Aún no has hecho un respaldo' },
+      { id: 'actualizaciones', title: 'Actualizaciones', icon: 'RefreshCw', desc: `Versión ${APP_VERSION}` },
+    ]},
+  ];
+  const currentSection = SECTIONS.flatMap(g=>g.items).find(s=>s.id===section);
+
+  // Pantalla principal: solo el menú de secciones.
+  if (!currentSection) {
+    return (
+      <div>
+        <TopBar title="Ajustes" t={t} />
+        <div style={{ padding: '0 20px 20px' }}>
+          {SECTIONS.map(g=>(
+            <div key={g.group}>
+              <SectionLabel t={t}>{g.group}</SectionLabel>
+              <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 14, overflow: 'hidden', marginBottom: 18 }}>
+                {g.items.map((s,i)=>(
+                  <button key={s.id} onClick={()=>openSection(s.id)} className="fz-row-btn"
+                    style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderTop: i===0?'none':`1px solid ${t.border}`, background: 'transparent', border: 'none', cursor: 'pointer' }}>
+                    <div style={{ width: 32, height: 32, borderRadius: 9, background: t.accent+'1F', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Icon name={s.icon} size={16} color={t.accent} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13.5, color: t.text, fontWeight: 500 }}>{s.title}</div>
+                      <div style={{ fontSize: 11, color: t.textMuted, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                        {s.desc}{s.alert && <span style={{ color: t.expense }}> · {s.alert}</span>}
+                      </div>
+                    </div>
+                    <Icon name="ChevronRight" size={15} color={t.textMuted} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <div style={{ textAlign: 'center', fontSize: 11, color: t.textMuted, marginTop: 4 }}>Tus datos se guardan solo en tu cuenta, de forma privada.</div>
+        </div>
+      </div>
+    );
+  }
+
+  // Página de una sección, con botón para volver al menú.
   return (
     <div>
-      <TopBar title="Ajustes" t={t} />
+      <div style={{ padding: 'calc(22px + env(safe-area-inset-top)) 20px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <button onClick={closeSection} title="Volver a Ajustes" className="fz-icon-btn" style={{ background: t.surfaceAlt, border: `1px solid ${t.border}`, flexShrink: 0 }}>
+          <Icon name="ChevronLeft" size={18} color={t.text} />
+        </button>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 11, color: t.textMuted }}>Ajustes</div>
+          <div style={{ fontFamily: 'Fraunces, Georgia, serif', fontSize: 21, color: t.text, fontWeight: 600, lineHeight: 1.15 }}>{currentSection.title}</div>
+        </div>
+      </div>
       <div style={{ padding: '0 20px 20px' }}>
 
+        {section === 'general' && (<>
         <SectionLabel t={t}>Perfil</SectionLabel>
         <input value={settings.userName || ''} onChange={e=>setUserName(e.target.value)} placeholder="Tu nombre"
           style={{ width: '100%', marginBottom: 18, padding: '11px 12px', borderRadius: 12, border: `1px solid ${t.border}`, background: t.surface, color: t.text, fontSize: 13.5, fontFamily: 'var(--font-body)', outline: 'none' }} />
@@ -2652,8 +2749,9 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
           style={{ width: '100%', marginBottom: 18, padding: '11px 12px', borderRadius: 12, border: `1px solid ${t.border}`, background: t.surface, color: t.text, fontSize: 13.5, fontFamily: 'var(--font-body)' }}>
           {CURRENCIES.map(c=><option key={c} value={c}>{c}</option>)}
         </select>
+        </>)}
 
-        <SectionLabel t={t}>Cuentas</SectionLabel>
+        {section === 'cuentas' && (<>
         <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 14, overflow: 'hidden', marginBottom: 10 }}>
           {accounts.slice().sort((a,b)=>a.order-b.order).map((acc,i)=>{
             const balance = getAccountBalance(acc.id, transactions, accounts);
@@ -2674,8 +2772,9 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
           style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: t.surfaceAlt, border: `1px dashed ${t.border}`, borderRadius: 12, padding: '11px', color: t.accent, fontSize: 13, fontWeight: 600, cursor: 'pointer', marginBottom: 18 }}>
           <Icon name="Plus" size={14} color={t.accent} /> Nueva cuenta
         </button>
+        </>)}
 
-        <SectionLabel t={t}>Categorías</SectionLabel>
+        {section === 'categorias' && (<>
         <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 14, overflow: 'hidden', marginBottom: 10 }}>
           {categories.map((c,i)=>(
             <button key={c.id} onClick={()=>onOpenModal({ type: 'category', cat: c })} className="fz-row-btn"
@@ -2691,8 +2790,9 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
           style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: t.surfaceAlt, border: `1px dashed ${t.border}`, borderRadius: 12, padding: '11px', color: t.accent, fontSize: 13, fontWeight: 600, cursor: 'pointer', marginBottom: 18 }}>
           <Icon name="Plus" size={14} color={t.accent} /> Nueva categoría
         </button>
+        </>)}
 
-        <SectionLabel t={t}>Transacciones recurrentes</SectionLabel>
+        {section === 'recurrentes' && (<>
         {recurringTransactions.length === 0 ? (
           <div style={{ background: t.surface, border: `1px dashed ${t.border}`, borderRadius: 14, padding: '16px', textAlign: 'center', fontSize: 12.5, color: t.textMuted, marginBottom: 10 }}>
             Aún no tienes movimientos recurrentes.
@@ -2701,7 +2801,7 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
           <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 14, overflow: 'hidden', marginBottom: 10 }}>
             {recurringTransactions.map((rec,i)=>{
               const cat = categories.find(c=>c.id===rec.category);
-              const pendingCount = getPendingPayments(data).filter(p=>p.rec.id===rec.id).length;
+              const pendingCount = pendingRecurring.filter(p=>p.rec.id===rec.id).length;
               return (
                 <div key={rec.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderTop: i===0?'none':`1px solid ${t.border}`, opacity: rec.active ? 1 : 0.5 }}>
                   <button onClick={()=>onOpenModal({ type: 'recurring', recurring: rec })} style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0, background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', padding: 0 }}>
@@ -2729,8 +2829,9 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
           style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: t.surfaceAlt, border: `1px dashed ${t.border}`, borderRadius: 12, padding: '11px', color: t.accent, fontSize: 13, fontWeight: 600, cursor: 'pointer', marginBottom: 18 }}>
           <Icon name="Plus" size={14} color={t.accent} /> Nueva recurrente
         </button>
+        </>)}
 
-        <SectionLabel t={t}>Notificaciones</SectionLabel>
+        {section === 'notificaciones' && (<>
         <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 14, overflow: 'hidden', marginBottom: 18 }}>
           <NotificationToggle t={t} label="Recordatorio diario" desc="Te avisa si no has registrado movimientos hoy" borderTop={false}
             checked={notifications.dailyReminder} onChange={(v)=>setNotif('dailyReminder', v)} />
@@ -2745,8 +2846,9 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
           <NotificationToggle t={t} label="Pagos próximos" desc="Recordatorio de recurrentes por vencer"
             checked={notifications.upcomingPayments} onChange={(v)=>setNotif('upcomingPayments', v)} />
         </div>
+        </>)}
 
-        <SectionLabel t={t}>Privacidad</SectionLabel>
+        {section === 'seguridad' && (<>
         <button onClick={()=>onOpenModal({ type: settings.pin ? 'pinDisable' : 'pinSetup' })}
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, background: t.surface, border: `1px solid ${t.border}`, borderRadius: 14, padding: '13px 14px', cursor: 'pointer', marginBottom: 18 }}>
           <Icon name="Lock" size={16} color={t.text} />
@@ -2780,9 +2882,9 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
             {biometricError && <div style={{ fontSize: 11, color: t.expense, marginBottom: 10, padding: '0 2px' }}>{biometricError}</div>}
           </>
         )}
-        <div style={{ marginBottom: 18 }} />
+        </>)}
 
-        <SectionLabel t={t}>Actualizaciones</SectionLabel>
+        {section === 'actualizaciones' && (<>
         <button onClick={forceUpdateCheck} className="fz-row-btn"
           style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, background: t.surface, border: `1px solid ${t.border}`, borderRadius: 14, padding: '13px 14px', cursor: 'pointer', marginBottom: 8 }}>
           <Icon name="RefreshCw" size={16} color={t.text} />
@@ -2793,13 +2895,15 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
         </button>
         <div style={{ textAlign: 'center', fontSize: 11, color: t.textMuted, marginBottom: 4 }}>Esto nunca borra tus datos, solo refresca el código de la app.</div>
         <div style={{ textAlign: 'center', fontSize: 11, color: t.textMuted, marginBottom: 18, fontVariantNumeric: 'tabular-nums' }}>Versión instalada: <span style={{ color: t.text, fontWeight: 600 }}>{APP_VERSION}</span></div>
+        </>)}
 
-        <SectionLabel t={t}>Datos</SectionLabel>
+        {section === 'datos' && (<>
+        <SectionLabel t={t}>Respaldo</SectionLabel>
         <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 14, overflow: 'hidden', marginBottom: 6 }}>
           <button onClick={doBackup} className="fz-row-btn"
             style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 10, padding: '13px 14px', background: 'transparent', border: 'none', cursor: 'pointer' }}>
             <Icon name="FileJson" size={16} color={t.text} />
-            <div style={{ flex: 1 }}>Exportar respaldo completo (JSON)</div>
+            <div style={{ flex: 1, color: t.text }}>Exportar respaldo completo (JSON)</div>
             <Icon name="Download" size={14} color={t.textMuted} />
           </button>
           <button onClick={()=>jsonInputRef.current?.click()} className="fz-row-btn"
@@ -2824,7 +2928,7 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
           style={{ width: '100%', background: 'transparent', border: `1px solid ${t.expense}55`, borderRadius: 14, padding: '13px', color: t.expense, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
           Borrar todos los datos
         </button>
-        <div style={{ textAlign: 'center', fontSize: 11, color: t.textMuted, marginTop: 20 }}>Tus datos se guardan solo en tu cuenta, de forma privada.</div>
+        </>)}
       </div>
     </div>
   );
@@ -2902,18 +3006,8 @@ function TransactionSheet({ t, categories, accounts, settings, allTags, initial,
           <button onClick={onClose} className="fz-icon-btn" style={{ background: t.surfaceAlt, border: `1px solid ${t.border}` }}><Icon name="X" size={15} color={t.text} /></button>
         </div>
 
-        <SegmentedControl t={t} value={type} onChange={setType} options={[{value:'expense',label:'Gasto'},{value:'income',label:'Ingreso'},{value:'transfer',label:'Transferencia'}]} />
-
-        {type === 'transfer' && (
-          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 12, padding: '10px 12px', borderRadius: 10, background: t.accent+'14', border: `1px solid ${t.accent}33` }}>
-            <Icon name="Info" size={14} color={t.accent} style={{ flexShrink: 0, marginTop: 1 }} />
-            <div style={{ fontSize: 11.5, color: t.textMuted, lineHeight: 1.4 }}>
-              Usa esto para mover dinero entre <b style={{ color: t.text }}>tus propias cuentas</b> — por ejemplo, sacar efectivo del banco o pagar tu tarjeta de crédito. No es un gasto ni un ingreso: tu patrimonio total no cambia, solo cambia en qué cuenta está el dinero.
-            </div>
-          </div>
-        )}
-
-        <div style={{ textAlign: 'center', margin: '18px 0 14px' }}>
+        {/* Primero el monto (con el teclado ya abierto) y después el tipo de movimiento. */}
+        <div style={{ textAlign: 'center', margin: '4px 0 14px' }}>
           <div style={{ fontSize: 11, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Monto</div>
           <input autoFocus type="text" inputMode="decimal" value={formatAmountDisplay(amount)}
             onChange={e=>setAmount(e.target.value.replace(/[^0-9+\-*/()]/g, ''))} placeholder="0"
@@ -2921,6 +3015,19 @@ function TransactionSheet({ t, categories, accounts, settings, allTags, initial,
           {isExpression && (
             <div style={{ fontSize: 12.5, color: t.textMuted, marginTop: 2 }}>
               {evaluated !== null ? `= ${formatMoney(evaluated, settings.currency)}` : 'Expresión inválida'}
+            </div>
+          )}
+        </div>
+
+        <div style={{ marginBottom: 16 }}>
+          <SegmentedControl t={t} value={type} onChange={setType} options={[{value:'expense',label:'Gasto'},{value:'income',label:'Ingreso'},{value:'transfer',label:'Transferencia'}]} />
+
+          {type === 'transfer' && (
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 12, padding: '10px 12px', borderRadius: 10, background: t.accent+'14', border: `1px solid ${t.accent}33` }}>
+              <Icon name="Info" size={14} color={t.accent} style={{ flexShrink: 0, marginTop: 1 }} />
+              <div style={{ fontSize: 11.5, color: t.textMuted, lineHeight: 1.4 }}>
+                Usa esto para mover dinero entre <b style={{ color: t.text }}>tus propias cuentas</b> — por ejemplo, sacar efectivo del banco o pagar tu tarjeta de crédito. No es un gasto ni un ingreso: tu patrimonio total no cambia, solo cambia en qué cuenta está el dinero.
+              </div>
             </div>
           )}
         </div>
