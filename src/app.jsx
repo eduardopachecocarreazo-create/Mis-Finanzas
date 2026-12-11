@@ -2624,6 +2624,10 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
         const regs = await navigator.serviceWorker.getRegistrations();
         await Promise.all(regs.map(r => r.unregister()));
       }
+      // Refresca la caché HTTP del navegador (GitHub Pages la deja hasta 10 min) para
+      // que la recarga traiga de verdad los archivos nuevos y no una copia guardada.
+      await Promise.all(['./', './index.html', './bundle.js', './sw.js', './manifest.json']
+        .map(u => fetch(u, { cache: 'reload' }).catch(() => {})));
     } catch (e) { /* no-op */ }
     setUpdateStatus('Actualizando...');
     setTimeout(() => window.location.reload(), 400);

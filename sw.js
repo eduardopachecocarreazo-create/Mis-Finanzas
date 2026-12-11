@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mis-finanzas-2026-12-11-ab094285';
+const CACHE_NAME = 'mis-finanzas-2026-12-11-a7c29f16';
 
 // Archivos propios de la app (app shell)
 const APP_SHELL = [
@@ -12,8 +12,13 @@ const APP_SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
+  // cache: 'reload' pide cada archivo a la red, saltándose la caché HTTP del navegador.
+  // GitHub Pages permite guardar los archivos hasta 10 min (max-age=600): sin esto, si
+  // salen dos versiones seguidas, la nueva podía guardarse con el bundle.js anterior.
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => {})
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL.map((url) => new Request(url, { cache: 'reload' }))))
+      .catch(() => {})
   );
   self.skipWaiting();
 });
