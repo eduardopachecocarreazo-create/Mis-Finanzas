@@ -21,7 +21,7 @@ import {
   Plug, Recycle, Wrench, Umbrella, Shield, ShieldCheck, Key, HeartPulse,
   Stethoscope, Pill, Pizza, ShoppingCart, Store, Package, Truck, Bike, Bus,
   Train, Fuel, Briefcase, Building2, PawPrint, Dog, Baby, Scissors, Shirt,
-  Crown, Star, Bell, Mail, Receipt, Coins, CalendarClock, Tag
+  Crown, Star, Bell, Mail, Receipt, Coins, CalendarClock, Tag, ChevronDown
 } from 'lucide-react';
 
 const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
@@ -52,7 +52,7 @@ const ICONS = {
   Plug, Recycle, Wrench, Umbrella, Shield, ShieldCheck, Key, HeartPulse,
   Stethoscope, Pill, Pizza, ShoppingCart, Store, Package, Truck, Bike, Bus,
   Train, Fuel, Briefcase, Building2, PawPrint, Dog, Baby, Scissors, Shirt,
-  Crown, Star, Bell, Mail, Receipt, Coins, CalendarClock, Tag
+  Crown, Star, Bell, Mail, Receipt, Coins, CalendarClock, Tag, ChevronDown
 };
 const Icon = ({ name, size = 18, color, style }) => {
   const Cmp = ICONS[name] || MoreHorizontal;
@@ -273,6 +273,7 @@ const DEFAULT_DATA = {
   budgets: {},
   settings: {
     theme: 'dark', palette: 'nocturne', currency: 'COP', pin: null, biometricCredentialId: null, lastBackupDate: null, onboardingCompleted: false, userName: '',
+    categoryPicker: 'chips', // 'chips' (botones) o 'dropdown' (lista desplegable)
     notifications: { dailyReminder: false, dailyReminderTime: '21:00', budgetAlerts: true, upcomingPayments: true, lastCheckedDate: null }
   },
   accounts: DEFAULT_ACCOUNTS,
@@ -987,6 +988,44 @@ function CategoryBadge({ cat, size = 34, t }) {
       display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
     }}>
       <Icon name={cat ? cat.icon : 'MoreHorizontal'} size={size * 0.5} color={cat ? cat.color : t.textMuted} />
+    </div>
+  );
+}
+
+/* Selector de categoría de los formularios. Según Ajustes → Categorías se muestra
+   como botones (todas a la vista, en el orden en que se crearon) o como lista
+   desplegable ordenada alfabéticamente, más cómoda cuando hay muchas. */
+function CategoryPicker({ t, cats, value, onChange, mode, marginBottom = 16 }) {
+  if (mode === 'dropdown') {
+    const selected = cats.find(c=>c.id===value);
+    const sorted = cats.slice().sort((a,b)=>a.name.localeCompare(b.name, 'es'));
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom }}>
+        <CategoryBadge cat={selected} t={t} size={38} />
+        <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+          <select value={value} onChange={e=>onChange(e.target.value)}
+            style={{ width: '100%', padding: '11px 36px 11px 12px', borderRadius: 12, border: `1px solid ${selected ? selected.color : t.border}`, background: t.surfaceAlt, color: t.text, fontSize: 14, fontFamily: 'var(--font-body)', cursor: 'pointer' }}>
+            {!selected && <option value="" disabled>Elige una categoría</option>}
+            {sorted.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+          {/* La app quita la flecha nativa de los <select>; esta indica que se despliega. */}
+          <Icon name="ChevronDown" size={16} color={t.textMuted} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom }}>
+      {cats.map(c=>(
+        <button key={c.id} onClick={()=>onChange(c.id)}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px 7px 7px', borderRadius: 20, cursor: 'pointer',
+            border: `1px solid ${value===c.id ? c.color : t.border}`, background: value===c.id ? c.color+'22' : t.surfaceAlt }}>
+          <div style={{ width: 20, height: 20, borderRadius: 6, background: c.color+'33', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <Icon name={c.icon} size={12} color={c.color} />
+          </div>
+          <span style={{ fontSize: 12, color: t.text }}>{c.name}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -2600,6 +2639,7 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
   const setPalette = (palette) => setData(d => ({ ...d, settings: { ...d.settings, palette } }));
   const setUserName = (userName) => setData(d => ({ ...d, settings: { ...d.settings, userName } }));
   const setCurrency = (currency) => setData(d => ({ ...d, settings: { ...d.settings, currency } }));
+  const setCategoryPicker = (categoryPicker) => setData(d => ({ ...d, settings: { ...d.settings, categoryPicker } }));
 
   const setNotif = (key, value) => {
     if (value === true && 'Notification' in window && Notification.permission === 'default') {
@@ -2650,7 +2690,7 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
       { id: 'cuentas', title: 'Cuentas', icon: 'Wallet',
         desc: `${accounts.filter(a=>!a.archived).length} activa${accounts.filter(a=>!a.archived).length===1?'':'s'}` },
       { id: 'categorias', title: 'Categorías', icon: 'Tag',
-        desc: `${categories.length} categoría${categories.length===1?'':'s'}` },
+        desc: `${categories.length} categoría${categories.length===1?'':'s'} · ${settings.categoryPicker==='dropdown' ? 'en lista desplegable' : 'como botones'}` },
       { id: 'recurrentes', title: 'Transacciones recurrentes', icon: 'Repeat',
         desc: recurringTransactions.length === 0 ? 'Ninguna todavía' : `${activeRecurringCount} activa${activeRecurringCount===1?'':'s'}`,
         alert: pendingRecurring.length > 0 ? `${pendingRecurring.length} sin confirmar` : null },
@@ -2775,6 +2815,19 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
         </>)}
 
         {section === 'categorias' && (<>
+        <SectionLabel t={t}>Al registrar un movimiento</SectionLabel>
+        <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 14, padding: 14, marginBottom: 18 }}>
+          <div style={{ fontSize: 13, color: t.text, fontWeight: 500, marginBottom: 2 }}>Mostrar las categorías como</div>
+          <div style={{ fontSize: 11, color: t.textMuted, marginBottom: 10 }}>
+            {settings.categoryPicker === 'dropdown'
+              ? 'Una lista desplegable en orden alfabético: más ordenada cuando tienes muchas categorías.'
+              : 'Botones, todas a la vista: eliges con un solo toque.'}
+          </div>
+          <SegmentedControl t={t} value={settings.categoryPicker || 'chips'} onChange={setCategoryPicker}
+            options={[{value:'chips',label:'Botones'},{value:'dropdown',label:'Lista desplegable'}]} />
+        </div>
+
+        <SectionLabel t={t}>Tus categorías</SectionLabel>
         <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 14, overflow: 'hidden', marginBottom: 10 }}>
           {categories.map((c,i)=>(
             <button key={c.id} onClick={()=>onOpenModal({ type: 'category', cat: c })} className="fz-row-btn"
@@ -3035,18 +3088,7 @@ function TransactionSheet({ t, categories, accounts, settings, allTags, initial,
         {type !== 'transfer' && (
           <>
             <div style={{ fontSize: 11, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>Categoría</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-              {filteredCats.map(c=>(
-                <button key={c.id} onClick={()=>setCategory(c.id)}
-                  style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px 7px 7px', borderRadius: 20, cursor: 'pointer',
-                    border: `1px solid ${category===c.id ? c.color : t.border}`, background: category===c.id ? c.color+'22' : t.surfaceAlt }}>
-                  <div style={{ width: 20, height: 20, borderRadius: 6, background: c.color+'33', display:'flex', alignItems:'center', justifyContent:'center' }}>
-                    <Icon name={c.icon} size={12} color={c.color} />
-                  </div>
-                  <span style={{ fontSize: 12, color: t.text }}>{c.name}</span>
-                </button>
-              ))}
-            </div>
+            <CategoryPicker t={t} cats={filteredCats} value={category} onChange={setCategory} mode={settings.categoryPicker} marginBottom={16} />
           </>
         )}
 
@@ -3462,18 +3504,7 @@ function RecurringModal({ t, categories, accounts, settings, initial, onSave, on
       </div>
 
       <div style={{ fontSize: 11, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>Categoría</div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-        {filteredCats.map(c=>(
-          <button key={c.id} onClick={()=>setCategory(c.id)}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px 7px 7px', borderRadius: 20, cursor: 'pointer',
-              border: `1px solid ${category===c.id ? c.color : t.border}`, background: category===c.id ? c.color+'22' : t.surfaceAlt }}>
-            <div style={{ width: 20, height: 20, borderRadius: 6, background: c.color+'33', display:'flex', alignItems:'center', justifyContent:'center' }}>
-              <Icon name={c.icon} size={12} color={c.color} />
-            </div>
-            <span style={{ fontSize: 12, color: t.text }}>{c.name}</span>
-          </button>
-        ))}
-      </div>
+      <CategoryPicker t={t} cats={filteredCats} value={category} onChange={setCategory} mode={settings.categoryPicker} marginBottom={14} />
 
       <div style={{ fontSize: 11, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>Cuenta</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
