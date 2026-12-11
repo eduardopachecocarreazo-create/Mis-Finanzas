@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mis-finanzas-2026-12-11-1129f002';
+const CACHE_NAME = 'mis-finanzas-2026-12-11-ab094285';
 
 // Archivos propios de la app (app shell)
 const APP_SHELL = [

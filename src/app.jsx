@@ -1442,8 +1442,11 @@ function InicioScreen({ data, setData, t, goHistorial, openSheet, onQuickAdd, on
 function AddItemButton({ t, label, onClick }) {
   return (
     <button onClick={onClick}
-      style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: t.surfaceAlt, border: `1px dashed ${t.border}`, borderRadius: 12, padding: '11px', color: t.accent, fontSize: 13, fontWeight: 600, cursor: 'pointer', marginBottom: 14 }}>
-      <Icon name="Plus" size={14} color={t.accent} /> {label}
+      style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: t.accent+'22', border: `1.5px solid ${t.accent}`, borderRadius: 14, padding: '12px', color: t.accent, fontSize: 14, fontWeight: 700, cursor: 'pointer', marginBottom: 14, boxShadow: `0 4px 14px ${t.accent}26` }}>
+      <span style={{ width: 22, height: 22, borderRadius: 7, background: t.accent, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <Icon name="Plus" size={15} color={t.accentText} />
+      </span>
+      {label}
     </button>
   );
 }
