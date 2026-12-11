@@ -1031,7 +1031,7 @@ function CategoryPicker({ t, cats, value, onChange, mode, marginBottom = 16 }) {
 }
 
 /* ---------------------------------- BARRA SUPERIOR ---------------------------------- */
-function TopBar({ title, subtitle, t, onSettings, centered, onAdd, addLabel }) {
+function TopBar({ title, subtitle, t, onSettings, centered }) {
   return (
     <div style={{ padding: 'calc(22px + env(safe-area-inset-top)) 20px 14px', display: 'flex', alignItems: 'flex-start', justifyContent: centered ? 'center' : 'space-between' }}>
       <div style={{ textAlign: centered ? 'center' : 'left' }}>
@@ -1039,11 +1039,6 @@ function TopBar({ title, subtitle, t, onSettings, centered, onAdd, addLabel }) {
         {subtitle && <div style={{ fontSize: 13, color: t.textMuted, marginTop: 3 }}>{subtitle}</div>}
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        {onAdd && (
-          <button onClick={onAdd} title={addLabel || 'Añadir'} className="fz-icon-btn" style={{ background: t.accent, border: `1px solid ${t.accent}` }}>
-            <Icon name="Plus" size={17} color={t.accentText} />
-          </button>
-        )}
         {onSettings && (
           <button onClick={onSettings} className="fz-icon-btn" style={{ background: t.surfaceAlt, border: `1px solid ${t.border}` }}>
             <Icon name="Settings" size={17} color={t.textMuted} />
@@ -1442,6 +1437,17 @@ function InicioScreen({ data, setData, t, goHistorial, openSheet, onQuickAdd, on
   );
 }
 
+/* Botón "+ Nueva …" de las pestañas de Metas. Va arriba de la lista, visible sin
+   bajar; el único "+" redondo de la app (el flotante) queda para "nuevo movimiento". */
+function AddItemButton({ t, label, onClick }) {
+  return (
+    <button onClick={onClick}
+      style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: t.surfaceAlt, border: `1px dashed ${t.border}`, borderRadius: 12, padding: '11px', color: t.accent, fontSize: 13, fontWeight: 600, cursor: 'pointer', marginBottom: 14 }}>
+      <Icon name="Plus" size={14} color={t.accent} /> {label}
+    </button>
+  );
+}
+
 function EmptyState({ t, text, onAction, actionLabel = 'Agregar movimiento' }) {
   return (
     <div style={{ background: t.glow ? t.surface + 'CC' : t.surface, border: `1px dashed ${t.border}`, borderRadius: t.glow ? 20 : 16, padding: '28px 20px', textAlign: 'center', backdropFilter: t.glow ? 'blur(10px)' : undefined, WebkitBackdropFilter: t.glow ? 'blur(10px)' : undefined }}>
@@ -1781,6 +1787,7 @@ function SavingsGoalsContent({ data, t, onOpenModal }) {
   const { savingsGoals, settings } = data;
   return (
     <div style={{ padding: '0 20px' }}>
+      {savingsGoals.length > 0 && <AddItemButton t={t} label="Nueva meta de ahorro" onClick={()=>onOpenModal({ type: 'goal' })} />}
       {savingsGoals.length === 0 ? (
         <EmptyState t={t} text="Aún no tienes metas de ahorro." onAction={()=>onOpenModal({ type: 'goal' })} actionLabel="Crear meta" />
       ) : savingsGoals.map(goal => {
@@ -1816,10 +1823,6 @@ function SavingsGoalsContent({ data, t, onOpenModal }) {
           </div>
         );
       })}
-      <button onClick={()=>onOpenModal({ type: 'goal' })}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: t.surfaceAlt, border: `1px dashed ${t.border}`, borderRadius: 12, padding: '11px', color: t.accent, fontSize: 13, fontWeight: 600, cursor: 'pointer', marginBottom: 16 }}>
-        <Icon name="Plus" size={14} color={t.accent} /> Nueva meta de ahorro
-      </button>
     </div>
   );
 }
@@ -1885,6 +1888,7 @@ function DebtsContent({ data, t, onOpenModal }) {
   const nothingToShow = (!showActiveGroups || filteredActive.length === 0) && !(showPaidOffSection && paidOffDebts.length > 0);
   return (
     <div style={{ padding: '0 20px' }}>
+      {debts.length > 0 && <AddItemButton t={t} label="Nueva deuda" onClick={()=>onOpenModal({ type: 'debt' })} />}
       {debts.length > 0 && (
         <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 16, padding: '16px 18px', marginBottom: 16 }}>
           <div style={{ fontSize: 11.5, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Deuda total pendiente</div>
@@ -1920,10 +1924,6 @@ function DebtsContent({ data, t, onOpenModal }) {
           )}
         </>
       )}
-      <button onClick={()=>onOpenModal({ type: 'debt' })}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: t.surfaceAlt, border: `1px dashed ${t.border}`, borderRadius: 12, padding: '11px', color: t.accent, fontSize: 13, fontWeight: 600, cursor: 'pointer', marginBottom: 16 }}>
-        <Icon name="Plus" size={14} color={t.accent} /> Nueva deuda
-      </button>
     </div>
   );
 }
@@ -1979,6 +1979,7 @@ function ReceivablesContent({ data, t, onOpenModal }) {
   const nothingToShow = (!showActiveGroups || filteredActive.length === 0) && !(showPaidOffSection && paidOffReceivables.length > 0);
   return (
     <div style={{ padding: '0 20px' }}>
+      {receivables.length > 0 && <AddItemButton t={t} label="Nueva cuenta por cobrar" onClick={()=>onOpenModal({ type: 'receivable' })} />}
       {receivables.length > 0 && (
         <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 16, padding: '16px 18px', marginBottom: 16 }}>
           <div style={{ fontSize: 11.5, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Total por cobrar</div>
@@ -2014,10 +2015,6 @@ function ReceivablesContent({ data, t, onOpenModal }) {
           )}
         </>
       )}
-      <button onClick={()=>onOpenModal({ type: 'receivable' })}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: t.surfaceAlt, border: `1px dashed ${t.border}`, borderRadius: 12, padding: '11px', color: t.accent, fontSize: 13, fontWeight: 600, cursor: 'pointer', marginBottom: 16 }}>
-        <Icon name="Plus" size={14} color={t.accent} /> Nueva cuenta por cobrar
-      </button>
     </div>
   );
 }
@@ -2094,6 +2091,7 @@ function SuscripcionesContent({ data, t, onOpenModal, onConfirm, onAdjust, onSki
 
   return (
     <div style={{ padding: '0 20px' }}>
+      {recs.length > 0 && <AddItemButton t={t} label="Nueva recurrente" onClick={()=>onOpenModal({ type: 'recurring' })} />}
       {recs.length > 0 && (
         <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: 16, padding: '16px 18px', marginBottom: 16 }}>
           <div style={{ fontSize: 11.5, color: t.textMuted, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Te cuestan al mes</div>
@@ -2163,24 +2161,17 @@ function SuscripcionesContent({ data, t, onOpenModal, onConfirm, onAdjust, onSki
           </div>
         );
       })}
-      <button onClick={()=>onOpenModal({ type: 'recurring' })}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: t.surfaceAlt, border: `1px dashed ${t.border}`, borderRadius: 12, padding: '11px', color: t.accent, fontSize: 13, fontWeight: 600, cursor: 'pointer', marginBottom: 16 }}>
-        <Icon name="Plus" size={14} color={t.accent} /> Nueva recurrente
-      </button>
     </div>
   );
 }
 
 /* ---------------------------------- METAS (contenedor con sub-tabs) ---------------------------------- */
 function MetasScreen({ data, t, subTab, setSubTab, onEditBudget, onOpenModal, onConfirmRecurring, onAdjustRecurring, onSkipRecurring, onUnsubscribeRecurring, onReactivateRecurring }) {
-  const addBySubTab = {
-    subs: { type: 'recurring' }, goals: { type: 'goal' }, debts: { type: 'debt' }, receivables: { type: 'receivable' },
-  };
-  const addLabelBySubTab = { subs: 'Nueva recurrente', goals: 'Nueva meta', debts: 'Nueva deuda', receivables: 'Nueva cuenta por cobrar' };
-  const addPayload = addBySubTab[subTab];
+  // Sin "+" en la barra superior: cada pestaña tiene su botón "+ Nueva …" arriba de
+  // la lista, y el "+" flotante queda solo para registrar movimientos.
   return (
     <div>
-      <TopBar title="Metas" t={t} onAdd={addPayload ? ()=>onOpenModal(addPayload) : undefined} addLabel={addLabelBySubTab[subTab]} />
+      <TopBar title="Metas" t={t} />
       <div style={{ padding: '0 20px', marginBottom: 16 }}>
         <SegmentedControl t={t} value={subTab} onChange={setSubTab}
           options={[{value:'budgets',label:'Límites'},{value:'subs',label:'Suscrip.'},{value:'goals',label:'Ahorro'},{value:'debts',label:'Deudas'},{value:'receivables',label:'Cobrar'}]} />
