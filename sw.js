@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mis-finanzas-2026-12-11-a7c29f16';
+const CACHE_NAME = 'mis-finanzas-2026-12-15-cfc6b55b';
 
 // Archivos propios de la app (app shell)
 const APP_SHELL = [
@@ -23,10 +23,17 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
+// Solo borra las cachés viejas de ESTA app (prefijo 'mis-finanzas-'). Otras apps
+// publicadas en el mismo dominio de GitHub Pages (p. ej. App Fitness) tienen sus
+// propias cachés; si se borraran, esas apps dejarían de abrir sin internet.
+const CACHE_PREFIX = 'mis-finanzas-';
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((names) =>
-      Promise.all(names.filter((n) => n !== CACHE_NAME).map((n) => caches.delete(n)))
+      Promise.all(names
+        .filter((n) => n.startsWith(CACHE_PREFIX) && n !== CACHE_NAME)
+        .map((n) => caches.delete(n)))
     )
   );
   self.clients.claim();

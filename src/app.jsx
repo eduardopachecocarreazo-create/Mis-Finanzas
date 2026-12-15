@@ -2616,13 +2616,16 @@ function AjustesScreen({ data, setData, t, onOpenModal }) {
   const forceUpdateCheck = async () => {
     setUpdateStatus('Buscando...');
     try {
+      // Solo las cachés y el service worker de ESTA app: en el mismo dominio de
+      // GitHub Pages viven otras apps (p. ej. App Fitness) que no hay que tocar.
       if ('caches' in window) {
         const keys = await caches.keys();
-        await Promise.all(keys.map(k => caches.delete(k)));
+        await Promise.all(keys.filter(k => k.startsWith('mis-finanzas-')).map(k => caches.delete(k)));
       }
       if ('serviceWorker' in navigator) {
+        const myScope = new URL('./', window.location.href).href;
         const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map(r => r.unregister()));
+        await Promise.all(regs.filter(r => r.scope === myScope).map(r => r.unregister()));
       }
       // Refresca la caché HTTP del navegador (GitHub Pages la deja hasta 10 min) para
       // que la recarga traiga de verdad los archivos nuevos y no una copia guardada.
